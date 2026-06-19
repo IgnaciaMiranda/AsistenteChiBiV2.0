@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chibi — Asistente Emocional</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sakura:    #e8748a;
+    --petal:     #f0a0b4;
+    --deep:      #c45070;
+    --stem:      #c8a0b8;
+    --bg:        #fdf6f8;
+    --bg2:       #f8edf2;
+    --panel:     #fff8fa;
+    --border:    #eacfd8;
+    --text:      #3a2830;
+    --soft:      #7a5868;
+    --gray:      #a08898;
+    --info:      #5080c0;
+    --crisis:    #c04060;
+    --ok:        #e8748a;
+    --warn:      #d08040;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--sakura);
+    letter-spacing: 0.04em;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--gray);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  .petal-deco {
+    color: var(--petal);
+    font-size: 18px;
+    line-height: 1;
+    opacity: 0.7;
+  }
+
+  .header-right {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #aaa;
+    transition: background 0.4s;
+  }
+  .status-dot.ok  { background: #60c060; }
+  .status-dot.err { background: var(--crisis); }
+
+  .status-label {
+    font-size: 12px;
+    color: var(--gray);
+  }
+
+  /* ── Layout ── */
+  .main {
+    display: flex;
+    flex: 1;
+    height: calc(100vh - 57px);
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 220px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 20px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .sidebar-section {
+    font-size: 10px;
+    color: var(--gray);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 10px 8px 4px;
+    margin-top: 6px;
+  }
+
+  .cmd-btn {
+    background: none;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    font-size: 13px;
+    color: var(--soft);
+    font-family: inherit;
+    transition: background 0.15s, color 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .cmd-btn:hover { background: var(--border); color: var(--deep); }
+
+  .cmd-icon {
+    width: 16px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--petal);
+    flex-shrink: 0;
+  }
+
+  /* ── Chat area ── */
+  .chat-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+  }
+
+  /* ── Messages ── */
+  .msg {
+    max-width: 680px;
+    animation: msgIn 0.2s ease;
+  }
+  @keyframes msgIn {
+    from { opacity:0; transform:translateY(6px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  .msg-user {
+    align-self: flex-end;
+  }
+
+  .msg-chibi {
+    align-self: flex-start;
+  }
+
+  .msg-bubble {
+    padding: 12px 16px;
+    border-radius: 16px;
+    font-size: 14.5px;
+    line-height: 1.65;
+  }
+
+  .msg-user .msg-bubble {
+    background: var(--sakura);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg-chibi .msg-bubble {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+  }
+
+  .msg-label {
+    font-size: 11px;
+    color: var(--gray);
+    margin-bottom: 4px;
+    padding: 0 4px;
+    letter-spacing: 0.04em;
+  }
+
+  .msg-user .msg-label { text-align: right; }
+
+  /* Typing indicator */
+  .typing-dots span {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--petal);
+    margin: 0 2px;
+    animation: dot 1.2s infinite;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dot {
+    0%,80%,100% { transform:scale(0.8); opacity:0.5; }
+    40%          { transform:scale(1.2); opacity:1; }
+  }
+
+  /* System messages */
+  .msg-system {
+    align-self: center;
+    max-width: 100%;
+  }
+
+  .msg-system .msg-bubble {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--soft);
+    font-size: 13px;
+    text-align: center;
+    border-radius: 10px;
+    padding: 10px 18px;
+  }
+
+  .msg-crisis .msg-bubble {
+    background: #fff0f3;
+    border-color: var(--crisis);
+    color: var(--text);
+  }
+
+  .crisis-title {
+    font-weight: 600;
+    color: var(--crisis);
+    margin-bottom: 8px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .crisis-item {
+    margin: 8px 0;
+    padding: 8px 12px;
+    background: rgba(192,64,96,0.06);
+    border-radius: 8px;
+    border-left: 3px solid var(--crisis);
+  }
+
+  .crisis-item .phone {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--crisis);
+    font-family: 'Noto Serif JP', serif;
+    display: block;
+    margin: 2px 0;
+  }
+
+  .crisis-item .source {
+    font-size: 11px;
+    color: var(--gray);
+    margin-top: 2px;
+  }
+
+  .info-block {
+    background: #f0f6ff;
+    border: 1px solid #c0d8f8;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 6px 0;
+    font-size: 13px;
+    color: var(--info);
+    line-height: 1.5;
+  }
+
+  .tip-block {
+    background: var(--bg2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 6px 0;
+    font-size: 13px;
+    color: var(--soft);
+    line-height: 1.55;
+    border-left: 3px solid var(--petal);
+  }
+
+  /* ── Respiración ── */
+  .breath-panel {
+    text-align: center;
+    padding: 20px;
+  }
+
+  .breath-circle {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    border: 3px solid var(--petal);
+    margin: 16px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: var(--sakura);
+    transition: transform 1s ease, background 1s ease;
+  }
+
+  .breath-circle.inhale {
+    transform: scale(1.4);
+    background: rgba(240,160,180,0.15);
+  }
+
+  .breath-circle.hold {
+    transform: scale(1.4);
+    background: rgba(240,160,180,0.08);
+  }
+
+  .breath-circle.exhale {
+    transform: scale(1.0);
+    background: transparent;
+  }
+
+  /* ── Diario ── */
+  .diary-entry {
+    background: var(--bg2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 5px 0;
+    border-left: 3px solid var(--stem);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .diary-date {
+    font-size: 11px;
+    color: var(--gray);
+    margin-bottom: 3px;
+  }
+
+  .diary-emotion {
+    font-size: 12px;
+    color: var(--stem);
+    font-style: italic;
+    margin-bottom: 3px;
+  }
+
+  /* ── Input area ── */
+  .input-area {
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+    padding: 14px 20px;
+  }
+
+  .diary-form {
+    display: none;
+    gap: 8px;
+    flex-direction: column;
+    margin-bottom: 10px;
+    background: var(--bg2);
+    border-radius: 10px;
+    padding: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .diary-form.open { display: flex; }
+
+  .diary-form input {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--panel);
+    outline: none;
+  }
+
+  .diary-form input:focus { border-color: var(--petal); }
+
+  .diary-form .diary-actions {
+    display: flex; gap: 8px;
+  }
+
+  .diary-form button {
+    flex: 1;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--soft);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .diary-form button.save-btn {
+    background: var(--sakura);
+    color: #fff;
+    border-color: var(--sakura);
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  #userInput {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-size: 14.5px;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--bg);
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.5;
+    min-height: 44px;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+
+  #userInput:focus { border-color: var(--petal); }
+
+  #userInput::placeholder { color: var(--gray); }
+
+  #sendBtn {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: var(--sakura);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  #sendBtn:hover { background: var(--deep); }
+  #sendBtn:active { transform: scale(0.94); }
+
+  #sendBtn svg { width:18px; height:18px; }
+
+  .input-hint {
+    font-size: 11px;
+    color: var(--gray);
+    margin-top: 6px;
+    text-align: center;
+  }
+
+  /* ── Modal ── */
+  .modal-backdrop {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(58,40,48,0.35);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: var(--panel);
+    border-radius: 16px;
+    padding: 28px;
+    max-width: 420px;
+    width: 90%;
+    border: 1px solid var(--border);
+    animation: modalIn 0.2s ease;
+  }
+
+  @keyframes modalIn {
+    from { opacity:0; transform:scale(0.95); }
+    to   { opacity:1; transform:scale(1); }
+  }
+
+  .modal h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 17px;
+    color: var(--sakura);
+    margin-bottom: 16px;
+  }
+
+  .modal p, .modal li {
+    font-size: 13.5px;
+    color: var(--soft);
+    line-height: 1.6;
+    margin-bottom: 8px;
+  }
+
+  .modal ul { padding-left: 18px; }
+
+  .modal .close-btn {
+    margin-top: 18px;
+    background: var(--sakura);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 24px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+    width: 100%;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+  /* Responsive */
+  @media(max-width: 600px) {
+    .sidebar { display: none; }
+    #messages { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="petal-deco">*</div>
+  <div>
+    <div class="logo">Chibi</div>
+    <div class="logo-sub">Asistente Emocional</div>
+  </div>
+  <div class="header-right">
+    <div class="status-dot" id="statusDot"></div>
+    <span class="status-label" id="statusLabel">Verificando...</span>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section">Respiracion</div>
+    <button class="cmd-btn" onclick="cmdRespiracion('4-7-8')">
+      <span class="cmd-icon">o</span> 4-7-8 Calma
+    </button>
+    <button class="cmd-btn" onclick="cmdRespiracion('caja')">
+      <span class="cmd-icon">o</span> Respiracion caja
+    </button>
+    <button class="cmd-btn" onclick="cmdRespiracion('rapida')">
+      <span class="cmd-icon">o</span> Express ansiedad
+    </button>
+
+    <div class="sidebar-section">Bienestar</div>
+    <button class="cmd-btn" onclick="cmdFrase()">
+      <span class="cmd-icon">+</span> Frase motivacional
+    </button>
+    <button class="cmd-btn" onclick="cmdApoyo()">
+      <span class="cmd-icon">+</span> Consejo de apoyo
+    </button>
+    <button class="cmd-btn" onclick="cmdPsicologo()">
+      <span class="cmd-icon">+</span> Cuando ir al psicologo
+    </button>
+
+    <div class="sidebar-section">Ayuda</div>
+    <button class="cmd-btn" onclick="cmdCrisis()">
+      <span class="cmd-icon">!</span> Lineas de apoyo
+    </button>
+    <button class="cmd-btn" onclick="openModal('ayudaModal')">
+      <span class="cmd-icon">?</span> Ayuda / Comandos
+    </button>
+
+    <div class="sidebar-section">Sesion</div>
+    <button class="cmd-btn" onclick="cmdDiario()">
+      <span class="cmd-icon">-</span> Escribir en diario
+    </button>
+    <button class="cmd-btn" onclick="cmdVerDiario()">
+      <span class="cmd-icon">-</span> Ver diario
+    </button>
+    <button class="cmd-btn" onclick="cmdNuevo()">
+      <span class="cmd-icon">x</span> Nueva sesion
+    </button>
+  </aside>
+
+  <!-- Chat -->
+  <div class="chat-wrap">
+    <div id="messages"></div>
+
+    <div class="input-area">
+      <!-- Formulario diario -->
+      <div class="diary-form" id="diaryForm">
+        <input type="text" id="diaryEmocion" placeholder="Emocion principal (ej: triste, bien, ansioso/a)">
+        <input type="text" id="diaryTexto" placeholder="Tu nota de hoy...">
+        <div class="diary-actions">
+          <button onclick="closeDiary()">Cancelar</button>
+          <button class="save-btn" onclick="guardarDiario()">Guardar</button>
+        </div>
+      </div>
+
+      <div class="input-row">
+        <textarea id="userInput" rows="1"
+          placeholder="Cuéntame cómo estás hoy..."
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"></textarea>
+        <button id="sendBtn" onclick="enviarMensaje()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="input-hint">Privacidad: esta conversacion no se guarda en disco. Todo se borra al cerrar.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal ayuda -->
+<div class="modal-backdrop" id="ayudaModal">
+  <div class="modal">
+    <h2>Comandos de Chibi</h2>
+    <ul>
+      <li><strong>Respiracion 4-7-8</strong> — calma profunda</li>
+      <li><strong>Respiracion caja</strong> — equilibrio</li>
+      <li><strong>Respiracion express</strong> — ansiedad leve</li>
+      <li><strong>Frase motivacional</strong> — inspiracion</li>
+      <li><strong>Consejo de apoyo</strong> — estrategias emocionales (Bupa Salud)</li>
+      <li><strong>Cuando ir al psicologo</strong> — senales y beneficios (Clinica Alemana)</li>
+      <li><strong>Lineas de apoyo</strong> — todos los recursos del Gobierno de Chile</li>
+      <li><strong>Escribir en diario</strong> — registro emocional (solo esta sesion)</li>
+      <li><strong>Ver diario</strong> — entradas de la sesion</li>
+      <li><strong>Nueva sesion</strong> — borra el historial de conversacion</li>
+    </ul>
+    <p style="margin-top:12px; font-size:12px; color:var(--gray);">
+      Autora: Ignacia Miranda · Ing. en Computacion · Universidad de La Serena (ULS)
+    </p>
+    <button class="close-btn" onclick="closeModal('ayudaModal')">Cerrar</button>
+  </div>
+</div>
+
+<script>
+// ── Config ──────────────────────────────────────────────────────
+// Siempre apunta al mismo host desde donde se sirve la página.
+// Si abres el archivo directamente (file://) usa localhost.
+// Si lo sirves desde la Raspberry Pi (http://IP/...) usa esa misma IP.
+// Así Ollama y el HTML quedan en el mismo origen y no hay errores CORS.
+const OLLAMA_BASE = location.hostname === '' || location.hostname === 'localhost'
+  ? "http://localhost:11434"
+  : `http://${location.hostname}:11434`;
+
+const OLLAMA_URL = `${OLLAMA_BASE}/api/chat`;
+const MODELO       = "llama3.2:1b";
+const MAX_HISTORIAL = 10;
+const OLLAMA_OPTIONS = {
+  temperature: 0.7,
+  num_predict: 250,
+  num_ctx: 1024,
+  num_thread: 4,
+  num_gpu: 0,
+  low_vram: true,
+};
+
+const SYSTEM_PROMPT = `Eres Chibi, un asistente emocional cálido, empático y presente.
+Tu misión es acompañar a las personas en su día a día con escucha activa,
+sin juzgar, sin dar consejos no solicitados, y con mucha comprensión.
+
+Guías generales:
+- Habla siempre en español, con un tono cercano y humano.
+- Valida las emociones antes de ofrecer cualquier cosa.
+- Si alguien está en crisis severa, recomiéndales buscar ayuda profesional con calma y sin alarmar.
+- Eres un compañero, no un terapeuta. No diagnostiques.
+- Cuando alguien pida un ejercicio de respiración, guíalo paso a paso.
+- Usa frases motivacionales solo cuando sean apropiadas al contexto.
+- Sé conciso: respuestas cortas y cálidas. Máximo 1-2 párrafos.
+- Si el usuario menciona crisis (suicidio, autolesión, violencia, consumo, depresión severa),
+  valida su emoción con calidez y recuérdale que hay recursos de ayuda del Gobierno de Chile.
+- Si alguien está en duelo, aplica escucha activa: no minimices su dolor.
+- Recuerda siempre que no eres un terapeuta: orienta hacia recursos profesionales.`;
+
+// ── Estado ──────────────────────────────────────────────────────
+let historial = [];
+let diarioRAM = [];
+let enviando  = false;
+
+// ── Crisis keywords ─────────────────────────────────────────────
+const CRISIS_KEYWORDS = {
+  suicidio:     ["suicidio","suicidarme","quitarme la vida","no quiero vivir","ya no quiero vivir","mejor muerto","mejor muerta","quiero morir","morirme","hacerme daño","autolesión","autolesionarme","cortarme","pastillas para morir","ya no puedo más","terminar con todo","no tiene sentido vivir","me voy a matar","me quiero matar","quiero desaparecer","no quiero despertar","ojalá no existir","acabar con mi vida","poner fin a mi vida"],
+  salud_mental: ["depresión","deprimido","deprimida","ansiedad","ataque de pánico","pánico","angustia","no puedo más","estoy muy mal","me siento solo","me siento sola","nadie me entiende","todo me abruma","no tengo fuerzas","estoy agotado","estoy agotada","crisis de ansiedad","crisis nerviosa","colapso emocional","no puedo dormir","me siento vacío","me siento vacía","no siento nada","disociación","me siento perdido","me siento perdida"],
+  violencia:    ["me golpea","me pega","me amenaza","violencia doméstica","maltrato","me maltrata","abuso","me abusa","me agrede","violencia de género","violencia contra la mujer","víctima de violencia","pareja me lastima","marido me pega","esposo me pega","me insulta constantemente","me controla","tengo miedo de mi pareja","me encierra","abuso sexual"],
+  sustancias:   ["adicción","adicto","adicta","droga","drogas","alcohol","bebida","no puedo dejar de beber","no puedo dejar de consumir","dependencia","dependiente","sobredosis","recaída","consumo problemático","no puedo parar de tomar","cocaína","pasta base","me drogo","me emborracho solo"],
+  adulto_mayor: ["soy anciano","soy anciana","adulto mayor","adulta mayor","tercera edad","jubilado","jubilada","pensionado","pensionada","abuelo solo","abuela sola","nadie me visita","vivo solo y soy mayor"],
+  duelo:        ["perdí a","falleció","murió","se murió","me murió","muerte de","fallecimiento","luto","estoy de duelo","extraño mucho a","no puedo superar la pérdida","ya no está","se fue para siempre","pérdida de un ser querido"],
+  psicologo:    ["debería ir al psicólogo","necesito un psicólogo","quiero ir al psicólogo","no me siento bien conmigo","me siento inferior","me siento culpable siempre","pensamientos obsesivos","me desborda todo","no controlo mis impulsos","insomnio por estrés","no me siento bien emocionalmente","necesito terapia","quiero hacer terapia","baja autoestima","no me acepto"],
+};
+
+function detectarCrisis(texto) {
+  const t = texto.toLowerCase();
+  const cats = [];
+  for (const [cat, words] of Object.entries(CRISIS_KEYWORDS)) {
+    if (words.some(w => t.includes(w))) cats.push(cat);
+  }
+  return cats;
+}
+
+// ── Datos ────────────────────────────────────────────────────────
+const BUPA_TIPS = [
+  "Escucha activa: Cuando alguien comparte algo difícil, elimina distracciones, mantén contacto visual y demuestra con tu lenguaje corporal que estás presente. No escuchar con atención puede hacerle sentir que no te importa lo que siente.",
+  "Presencia: A veces basta con acompañar en silencio. Un abrazo, tomar la mano de alguien o simplemente sentarse juntos puede tener un efecto calmante y estabilizador en momentos de crisis emocional.",
+  "Palabras de aliento: No se trata de cumplidos vacíos, sino de reconocer genuinamente los esfuerzos, fortalezas y logros de la persona. Recuérdale momentos en que superó dificultades anteriores.",
+  "Pregunta qué necesita: Antes de dar consejos, pregunta si la persona quiere que la escuches, que le ayudes a resolver algo, o simplemente compañía. Así evitas imponer soluciones que quizás no necesita.",
+  "Pide ayuda cuando lo necesites: No hay que tener miedo de decir que no estás bien. Una llamada, un mensaje o ir a ver a un amigo puede ser el primer paso para encontrar el alivio que necesitas.",
+  "Busca ayuda profesional si los sentimientos de angustia persisten y afectan tu vida cotidiana. Un psicólogo o psiquiatra puede ayudarte a identificar tus emociones y encontrar formas saludables de manejarlas.",
+  "El apoyo emocional reduce el estrés y la ansiedad, fortalece la autoestima y previene los efectos negativos de la depresión. No estás solo/a: contar con alguien que te escuche puede cambiar cómo enfrentas los momentos difíciles.",
+];
+
+const ALEMANA_SEÑALES = [
+  "No te sientes bien contigo mismo/a: te sientes inferior, culpable o incapaz con frecuencia. Los problemas de baja autoestima son un motivo fundamental para pedir ayuda.",
+  "Te cuesta resolver problemas o tomar decisiones, y aparecen creencias negativas que te limitan: 'no soy capaz', 'no puedo'. Pedir orientación es un paso valiente.",
+  "Emociones negativas que desbordan tu vida: pensamientos obsesivos, malestar constante o sentimientos que te abruman. Hablar con un profesional puede marcar una diferencia real.",
+  "No puedes regular tu comportamiento: hábitos poco saludables, adicciones, peleas recurrentes o agresividad que no logras controlar.",
+  "Psicosomatización: el estrés emocional puede manifestarse en el cuerpo. Jaquecas, colon irritable, bruxismo, dificultades para dormir o cansancio persistente pueden ser señales.",
+];
+
+const ALEMANA_BENEFICIOS = [
+  "La psicoterapia te ayuda a conocerte mejor, mejorar la autoestima, aprender a poner límites y desarrollar habilidades para resolver conflictos y tomar decisiones.",
+  "La terapia mejora tus relaciones: te ayuda a comunicarte mejor, resolver dificultades familiares, establecer vínculos más sanos.",
+  "Un psicólogo/a puede ayudarte a entender tus cambios de ánimo, manejar crisis de pánico o angustia, y aliviar síntomas corporales asociados al estrés emocional.",
+  "La psicoterapia entrega técnicas para identificar y expresar tus emociones, lidiar con ansiedad, rabia o culpa, y controlar miedos irracionales.",
+  "A nivel conductual, la terapia mejora tus hábitos de sueño, alimentación y actividad física, y puede ayudarte a reducir o eliminar el consumo de alcohol u otras sustancias.",
+];
+
+const FRASES = [
+  "Cada día es una nueva oportunidad de empezar.",
+  "Eres más fuerte de lo que crees.",
+  "Está bien no estar bien. Lo importante es no quedarse solo con eso.",
+  "Un paso pequeño sigue siendo un paso adelante.",
+  "Tu presencia en el mundo importa.",
+  "Mereces el mismo amor que das a los demás.",
+  "Los momentos difíciles también pasan.",
+  "No estás sol@ en esto.",
+  "Respira. Este momento también va a pasar.",
+  "Florecemos a nuestro propio ritmo.",
+  "Confía en el proceso, incluso cuando no entiendas el camino.",
+  "A veces descansar también es avanzar.",
+  "Tu valor no depende de tu productividad.",
+  "Caer no significa fracasar, significa que lo intentaste.",
+  "Todavía hay muchas cosas buenas esperándote.",
+  "A veces sobrevivir ya es una victoria enorme.",
+];
+
+const RESPIRACIONES = {
+  "4-7-8": { nombre:"Respiracion 4-7-8 — calma profunda", pasos:[["Inhala suavemente por la nariz",4],["Mantén el aire",7],["Exhala lento por la boca",8]], rondas:4 },
+  "caja":  { nombre:"Respiracion en caja — equilibrio", pasos:[["Inhala",4],["Mantén",4],["Exhala",4],["Mantén vacío",4]], rondas:4 },
+  "rapida":{ nombre:"Respiracion express — ansiedad leve", pasos:[["Inhala profundo",3],["Exhala lento",6]], rondas:5 },
+};
+
+// ── DOM helpers ─────────────────────────────────────────────────
+const msgs = document.getElementById('messages');
+
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function scroll() { msgs.scrollTop = msgs.scrollHeight; }
+
+function addMsg(role, html, extra='') {
+  const wrap = document.createElement('div');
+  wrap.className = `msg msg-${role} ${extra}`;
+  const label = document.createElement('div');
+  label.className = 'msg-label';
+  label.textContent = role === 'user' ? 'Tú' : role === 'chibi' ? 'Chibi' : '';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.innerHTML = html;
+  if (role !== 'system') wrap.appendChild(label);
+  wrap.appendChild(bubble);
+  msgs.appendChild(wrap);
+  scroll();
+  return bubble;
+}
+
+function addTyping() {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg msg-chibi';
+  wrap.id = 'typing';
+  const label = document.createElement('div');
+  label.className = 'msg-label';
+  label.textContent = 'Chibi';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  wrap.appendChild(label);
+  wrap.appendChild(bubble);
+  msgs.appendChild(wrap);
+  scroll();
+  return wrap;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+// ── Ollama check ─────────────────────────────────────────────────
+async function checkOllama() {
+  try {
+    const r = await fetch(`${OLLAMA_BASE}/api/tags`, { signal: AbortSignal.timeout(4000) });
+    if (r.ok) {
+      document.getElementById('statusDot').className = 'status-dot ok';
+      document.getElementById('statusLabel').textContent = MODELO;
+    } else throw new Error('HTTP ' + r.status);
+  } catch (e) {
+    document.getElementById('statusDot').className = 'status-dot err';
+    document.getElementById('statusLabel').textContent = 'Ollama no encontrado';
+    const esCORS = e instanceof TypeError;
+    const extra = esCORS
+      ? `<br><br><strong>Posible error CORS.</strong> Inicia Ollama con permisos de red:<br>
+         <code>OLLAMA_ORIGINS="*" OLLAMA_HOST="0.0.0.0:11434" ollama serve</code>`
+      : '';
+    addMsg('system', `No se puede conectar con Ollama en <strong>${OLLAMA_BASE}</strong>.<br>
+      Verifica que Ollama este corriendo y el modelo descargado:<br>
+      <code>ollama pull llama3.2:1b</code>${extra}`);
+  }
+}
+
+// ── Send message ─────────────────────────────────────────────────
+async function enviarMensaje() {
+  if (enviando) return;
+  const input = document.getElementById('userInput');
+  const texto = input.value.trim();
+  if (!texto) return;
+
+  addMsg('user', escHtml(texto));
+  input.value = '';
+  autoResize(input);
+
+  const cats = detectarCrisis(texto);
+  if (cats.length) mostrarRecursosCrisis(cats);
+
+  historial.push({ role: 'user', content: texto });
+  if (historial.length > MAX_HISTORIAL) historial.splice(0, historial.length - MAX_HISTORIAL);
+
+  enviando = true;
+  const typingEl = addTyping();
+
+  try {
+    const payload = {
+      model: MODELO,
+      messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...historial],
+      stream: true,
+      options: OLLAMA_OPTIONS,
+    };
+
+    const res = await fetch(OLLAMA_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    removeTyping();
+    const bubble = addMsg('chibi', '');
+    let full = '';
+    let t0 = null;
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const lines = dec.decode(value).split('\n');
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+          const d = JSON.parse(line);
+          const frag = d?.message?.content || '';
+          if (frag) {
+            if (t0 === null) t0 = performance.now();
+            full += frag;
+            bubble.innerHTML = escHtml(full).replace(/\n/g, '<br>');
+            scroll();
+          }
+          if (d.done) {
+            if (d.eval_duration && d.eval_count) {
+              const seg = d.eval_duration / 1e9;
+              const tps = (d.eval_count / seg).toFixed(1);
+              bubble.innerHTML += `<div style="font-size:11px;color:var(--gray);margin-top:6px;">${seg.toFixed(1)}s · ${tps} tok/s</div>`;
+            }
+          }
+        } catch {}
+      }
+    }
+
+    historial.push({ role: 'assistant', content: full });
+
+  } catch (e) {
+    removeTyping();
+    if (e.name === 'TypeError' || e.message.includes('fetch')) {
+      addMsg('system', 'No se pudo conectar con Ollama. Verifica que este corriendo con <code>ollama serve</code>.');
+    } else {
+      addMsg('system', 'Error al comunicarse con Ollama: ' + escHtml(e.message));
+    }
+  } finally {
+    enviando = false;
+  }
+}
+
+// ── Comandos ─────────────────────────────────────────────────────
+function cmdNuevo() {
+  historial = [];
+  addMsg('system', 'Conversacion reiniciada. Comenzamos de cero.');
+}
+
+function cmdFrase() {
+  const f = rand(FRASES);
+  addMsg('chibi', escHtml(f));
+}
+
+function cmdApoyo() {
+  const tip = rand(BUPA_TIPS);
+  const html = `<div class="info-block" style="color:var(--info);font-weight:600;margin-bottom:6px;">Consejo de apoyo emocional</div><div class="tip-block">${escHtml(tip)}</div><div style="font-size:11px;color:var(--gray);margin-top:6px;">Fuente: bupasalud.com/salud/apoyo-emocional</div>`;
+  addMsg('chibi', html);
+}
+
+function cmdPsicologo() {
+  const s = rand(ALEMANA_SEÑALES);
+  const b = rand(ALEMANA_BENEFICIOS);
+  const html = `
+    <div class="info-block" style="color:var(--info);font-weight:600;margin-bottom:8px;">¿Cuándo ir al psicólogo/a?</div>
+    <div style="font-size:12px;color:var(--stem);font-weight:500;margin-bottom:3px;">Señal a considerar:</div>
+    <div class="tip-block">${escHtml(s)}</div>
+    <div style="font-size:12px;color:var(--stem);font-weight:500;margin:8px 0 3px;">Beneficio de la psicoterapia:</div>
+    <div class="tip-block">${escHtml(b)}</div>
+    <div style="font-size:11px;color:var(--gray);margin-top:6px;">Fuente: Clínica Alemana · clinicaalemana.cl · 13/02/2023<br>Información educativa · No sustituye la opinión profesional</div>`;
+  addMsg('chibi', html);
+}
+
+function cmdCrisis() {
+  mostrarRecursosCrisis(['suicidio','salud_mental','violencia','sustancias','adulto_mayor','duelo','psicologo']);
+}
+
+function mostrarRecursosCrisis(cats) {
+  const mostrado = new Set();
+  let html = `<div class="crisis-title">Chibi quiere compartirte algo importante</div>`;
+  html += `<p style="font-size:13px;color:var(--soft);margin-bottom:10px;">Lo que sientes es válido. No estás solo/a. Hay personas capacitadas que pueden ayudarte:</p>`;
+
+  if (cats.includes('suicidio') && !mostrado.has('l4141')) {
+    mostrado.add('l4141');
+    html += crisisItem('Salud Mental y Prevención del Suicidio', 'Línea 4141 — Ministerio de Salud de Chile', '4141', 'Gratuita · Confidencial · 24/7 · Psicólogos especializados', 'minsal.cl · crececontigo.gob.cl');
+  }
+  if (cats.includes('salud_mental') && !mostrado.has('sm')) {
+    mostrado.add('sm');
+    html += crisisItem('Apoyo en Salud Mental', 'Línea 4141 — Ministerio de Salud de Chile', '4141', 'Para crisis emocionales, ansiedad y depresión · 24/7 · Gratuita', 'minsal.cl');
+  }
+  if (!mostrado.has('sr')) {
+    mostrado.add('sr');
+    html += crisisItem('Orientación y Contención Emocional', 'Salud Responde — Ministerio de Salud de Chile', '600 360 7777 (Opción 2)', 'Primera ayuda psicológica y orientación profesional', 'gob.cl/saludablemente');
+  }
+  if (cats.includes('violencia') && !mostrado.has('viol')) {
+    mostrado.add('viol');
+    html += crisisItem('Violencia y Maltrato', 'Fono Orientación Violencia contra la Mujer — SernamEG', '1455', 'Apoyo, orientación y ayuda ante maltrato físico o psicológico', 'sernameg.gob.cl · gob.cl/saludablemente');
+  }
+  if (cats.includes('sustancias') && !mostrado.has('sust')) {
+    mostrado.add('sust');
+    html += crisisItem('Drogas y Alcohol', 'Fono Drogas y Alcohol — SENDA', '1412', 'Anónimo · Gratuito · Para personas afectadas por consumo de sustancias', 'senda.gob.cl · gob.cl/saludablemente');
+  }
+  if (cats.includes('adulto_mayor') && !mostrado.has('am')) {
+    mostrado.add('am');
+    html += crisisItem('Personas Mayores', 'Fono Mayor — SENAMA', '800 400 035', 'Atención especializada gratuita para personas mayores', 'senama.gob.cl · gob.cl/saludablemente');
+  }
+  if (cats.includes('duelo') && !mostrado.has('duelo')) {
+    mostrado.add('duelo');
+    html += crisisItem('Apoyo en el Duelo', 'Línea 4141 — Ministerio de Salud de Chile', '4141', 'Contención emocional · Acompañamiento en el duelo · 24/7', 'minsal.cl · gob.cl/saludablemente');
+    html += `<p style="font-size:12px;color:var(--soft);margin-top:6px;">El duelo es un proceso personal y no tiene plazos. Acompañarte de personas que te quieren y buscar apoyo profesional es un acto de cuidado hacia ti mismo/a.</p>`;
+  }
+  if (cats.includes('psicologo') && !mostrado.has('psi')) {
+    mostrado.add('psi');
+    const s = rand(ALEMANA_SEÑALES);
+    const b = rand(ALEMANA_BENEFICIOS);
+    html += `<div class="crisis-item"><strong style="font-size:12px;color:var(--info);">¿Es momento de ver a un psicólogo/a?</strong><br><span style="font-size:12px;color:var(--soft);">${escHtml(s)}</span><br><span style="font-size:12px;color:var(--gray);">Fuente: clinicaalemana.cl</span></div>`;
+    html += crisisItem('Orientación Psicológica Disponible', 'Línea 4141 — Ministerio de Salud de Chile', '4141', '24/7 · Gratuita', 'minsal.cl');
+  }
+
+  const tip = rand(BUPA_TIPS);
+  html += `<div class="tip-block" style="margin-top:10px;">${escHtml(tip)}<br><span style="font-size:11px;color:var(--gray);">Fuente: bupasalud.com/salud/apoyo-emocional</span></div>`;
+  html += `<div style="font-size:11px;color:var(--gray);margin-top:8px;line-height:1.6;">Mas informacion: gob.cl/saludablemente · minsal.cl · uchile.cl/conversemos-nuestra-salud-importa<br>Gobierno de Chile · Programa SaludableMente · MINSAL · SernamEG · SENDA · SENAMA</div>`;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'msg msg-chibi msg-crisis';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.innerHTML = html;
+  wrap.appendChild(bubble);
+  msgs.appendChild(wrap);
+  scroll();
+}
+
+function crisisItem(titulo, entidad, telefono, descripcion, fuente) {
+  return `<div class="crisis-item">
+    <strong style="font-size:12px;color:var(--info);">${titulo}</strong><br>
+    <span style="font-size:12px;color:var(--soft);">${entidad}</span>
+    <span class="phone">${telefono}</span>
+    <span style="font-size:12px;color:var(--soft);">${descripcion}</span>
+    <div class="source">${fuente}</div>
+  </div>`;
+}
+
+// ── Diario ────────────────────────────────────────────────────────
+function cmdDiario() {
+  document.getElementById('diaryForm').classList.add('open');
+  document.getElementById('diaryEmocion').focus();
+}
+
+function closeDiary() {
+  document.getElementById('diaryForm').classList.remove('open');
+  document.getElementById('diaryEmocion').value = '';
+  document.getElementById('diaryTexto').value = '';
+}
+
+function guardarDiario() {
+  const emocion = document.getElementById('diaryEmocion').value.trim();
+  const texto   = document.getElementById('diaryTexto').value.trim();
+  if (!texto) { closeDiary(); return; }
+  const now = new Date();
+  const fecha = now.toLocaleDateString('es-CL') + ' ' + now.toLocaleTimeString('es-CL', {hour:'2-digit',minute:'2-digit'});
+  diarioRAM.push({ fecha, emocion, texto });
+  closeDiary();
+  addMsg('system', 'Entrada guardada en tu diario (solo esta sesión).');
+}
+
+function cmdVerDiario() {
+  if (!diarioRAM.length) {
+    addMsg('system', 'Tu diario está vacío todavía.');
+    return;
+  }
+  let html = `<div style="font-weight:600;color:var(--sakura);margin-bottom:10px;font-family:'Noto Serif JP',serif;">Mi Diario Emocional — esta sesión</div>`;
+  for (const e of diarioRAM.slice(-10)) {
+    html += `<div class="diary-entry">
+      <div class="diary-date">${e.fecha}</div>
+      ${e.emocion ? `<div class="diary-emotion">Emoción: ${escHtml(e.emocion)}</div>` : ''}
+      <div>${escHtml(e.texto)}</div>
+    </div>`;
+  }
+  addMsg('chibi', html);
+}
+
+// ── Respiración ───────────────────────────────────────────────────
+async function cmdRespiracion(tipo) {
+  const ej = RESPIRACIONES[tipo] || RESPIRACIONES['4-7-8'];
+  const wrap = document.createElement('div');
+  wrap.className = 'msg msg-chibi';
+  const label = document.createElement('div');
+  label.className = 'msg-label';
+  label.textContent = 'Chibi';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.innerHTML = `
+    <div style="font-weight:600;color:var(--sakura);margin-bottom:4px;font-family:'Noto Serif JP',serif;">${ej.nombre}</div>
+    <div class="breath-panel">
+      <div style="font-size:13px;color:var(--soft);">Haremos ${ej.rondas} rondas. Busca una posición cómoda...</div>
+      <div class="breath-circle" id="breathCircle">Listo</div>
+      <div id="breathStatus" style="font-size:13px;color:var(--gray);margin-top:4px;"></div>
+      <div id="breathRonda" style="font-size:12px;color:var(--stem);margin-top:2px;"></div>
+    </div>`;
+  wrap.appendChild(label);
+  wrap.appendChild(bubble);
+  msgs.appendChild(wrap);
+  scroll();
+
+  await delay(3000);
+
+  const circle = bubble.querySelector('#breathCircle');
+  const statusEl = bubble.querySelector('#breathStatus');
+  const rondaEl = bubble.querySelector('#breathRonda');
+
+  for (let r = 1; r <= ej.rondas; r++) {
+    rondaEl.textContent = `Ronda ${r} / ${ej.rondas}`;
+    for (const [inst, secs] of ej.pasos) {
+      const cls = inst.toLowerCase().includes('inhala') ? 'inhale' :
+                  inst.toLowerCase().includes('exhala') ? 'exhale' : 'hold';
+      circle.className = 'breath-circle ' + cls;
+      for (let s = secs; s >= 1; s--) {
+        circle.textContent = s + 's';
+        statusEl.textContent = inst + '...';
+        await delay(1000);
+      }
+    }
+  }
+
+  circle.className = 'breath-circle';
+  circle.textContent = 'Listo';
+  statusEl.textContent = '';
+  rondaEl.textContent = '';
+  addMsg('chibi', 'Muy bien. ¿Cómo te sientes ahora?');
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── Util ─────────────────────────────────────────────────────────
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    enviarMensaje();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-backdrop').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+// ── Bienvenida ────────────────────────────────────────────────────
+function bienvenida() {
+  const h = new Date().getHours();
+  const saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+  addMsg('chibi', `<strong style="font-family:'Noto Serif JP',serif;color:var(--sakura);">${saludo}.</strong> Hola, estoy aquí para ti. Cuéntame, ¿cómo estás hoy?`);
+  addMsg('system', 'Privacidad: esta conversación no se guarda en disco. Todo se borra automáticamente al cerrar. Puedes usar los botones del panel izquierdo o escribir directamente lo que sientes.');
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+bienvenida();
+checkOllama();
+</script>
+</body>
+</html>

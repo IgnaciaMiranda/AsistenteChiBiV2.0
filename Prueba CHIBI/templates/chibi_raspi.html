@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chibi — Asistente Emocional</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sakura:    #e8748a;
+    --petal:     #f0a0b4;
+    --deep:      #c45070;
+    --stem:      #c8a0b8;
+    --bg:        #fdf6f8;
+    --bg2:       #f8edf2;
+    --panel:     #fff8fa;
+    --border:    #eacfd8;
+    --text:      #3a2830;
+    --soft:      #7a5868;
+    --gray:      #a08898;
+    --info:      #5080c0;
+    --crisis:    #c04060;
+    --ok:        #e8748a;
+    --warn:      #d08040;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(234,207,216,0.15);
+    z-index: 10;
+    flex-shrink: 0;
+  }
+
+  .brand h1 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.35rem;
+    color: var(--deep);
+    font-weight: 600;
+    letter-spacing: -0.5px;
+  }
+  .brand p {
+    font-size: 0.75rem;
+    color: var(--gray);
+    margin-top: 1px;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-icon {
+    background: none;
+    border: none;
+    color: var(--soft);
+    padding: 6px;
+    cursor: pointer;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, color 0.2s;
+  }
+  .btn-icon:hover { background: var(--bg2); color: var(--deep); }
+  .btn-icon svg { width: 20px; height: 20px; fill: currentColor; }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg2);
+    padding: 5px 10px;
+    border-radius: 14px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--soft);
+    border: 1px solid rgba(234,207,216,0.5);
+  }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--gray); position: relative;
+  }
+  .status-dot.ok { background: #60c060; }
+  .status-dot.ok::after {
+    content: ''; position: absolute; width: 100%; height: 100%;
+    background: inherit; border-radius: 50%; top:0; left:0;
+    animation: pulse 1.8s infinite ease-out; opacity: 0.4;
+  }
+  .status-dot.err { background: var(--crisis); }
+
+  @keyframes pulse { to { transform: scale(2.5); opacity: 0; } }
+
+  .hw-bar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 16px;
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    font-size: 0.8rem;
+    color: var(--soft);
+    flex-shrink: 0;
+  }
+  .hw-bar::-webkit-scrollbar { display: none; }
+  .hw-item { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .hw-label { color: var(--gray); }
+  .hw-val { font-weight: 500; color: var(--text); }
+  #ledTrigger { cursor: pointer; transition: background-color 0.2s; padding: 1px 6px; border-radius: 8px; }
+
+  #chatBox {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: radial-gradient(circle at 80% 15%, #fff0f3 0%, var(--bg) 50%);
+    scroll-behavior: smooth;
+  }
+
+  .msg {
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    word-wrap: break-word;
+    animation: fadeUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  .msg.chibi {
+    align-self: flex-start;
+    background: var(--panel);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 6px rgba(234,207,216,0.1);
+  }
+
+  .msg.user {
+    align-self: flex-end;
+    background: var(--sakura);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 3px 8px rgba(232,116,138,0.18);
+  }
+
+  .msg.system {
+    align-self: center;
+    background: transparent;
+    color: var(--soft);
+    font-size: 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 12px;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .msg-crisis { border-color: var(--crisis) !important; background: #fff0f3 !important; }
+  .crisis-title { font-weight: 600; color: var(--crisis); margin-bottom: 6px; font-size: 0.9rem; text-transform: uppercase; }
+  .crisis-item { margin: 6px 0; padding: 8px 12px; background: rgba(192,64,96,0.05); border-radius: 8px; border-left: 3px solid var(--crisis); }
+  .crisis-item .phone { display: block; font-size: 1.2rem; font-weight: 600; color: var(--crisis); font-family: 'Noto Serif JP', serif; margin: 2px 0; }
+  .crisis-item .source { font-size: 0.7rem; color: var(--gray); margin-top: 2px; }
+  
+  .info-block { background: #f0f6ff; border: 1px solid #c0d8f8; border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; color: var(--info); }
+  .tip-block { background: var(--bg2); border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; color: var(--soft); border-left: 3px solid var(--petal); margin: 4px 0; }
+
+  /* Respiración */
+  .breath-panel { text-align: center; padding: 10px; }
+  .breath-circle {
+    width: 80px; height: 80px; border-radius: 50%; border: 3px solid var(--petal); margin: 12px auto;
+    display: flex; align-items: center; justify-content: center; font-size: 0.85rem; color: var(--sakura);
+    transition: transform 1s ease, background 1s ease;
+  }
+  .breath-circle.inhale { transform: scale(1.3); background: rgba(240,160,180,0.15); }
+  .breath-circle.hold { transform: scale(1.3); background: rgba(240,160,180,0.08); }
+  .breath-circle.exhale { transform: scale(1.0); background: transparent; }
+
+  /* Diario */
+  .diary-entry { background: var(--bg2); border-radius: 8px; padding: 8px 12px; border-left: 3px solid var(--stem); font-size: 0.85rem; margin-top: 6px; }
+  .diary-date { font-size: 0.7rem; color: var(--gray); }
+  .diary-emotion { font-size: 0.75rem; color: var(--stem); font-style: italic; }
+
+  /* Input Area */
+  .input-area {
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.01);
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    flex-shrink: 0;
+  }
+
+  .diary-form { display: none; gap: 6px; flex-direction: column; background: var(--bg2); border-radius: 12px; padding: 10px; border: 1px solid var(--border); }
+  .diary-form.open { display: flex; }
+  .diary-form input { border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 0.85rem; font-family: inherit; outline: none; background: var(--panel); }
+  .diary-form .diary-actions { display: flex; gap: 6px; }
+  .diary-form button { flex: 1; padding: 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); font-size: 0.85rem; cursor: pointer; font-family: inherit; }
+  .diary-form button.save-btn { background: var(--sakura); color: white; border-color: var(--sakura); }
+
+  .input-row { display: flex; align-items: flex-end; gap: 10px; }
+  .input-wrapper { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 22px; padding: 4px 14px; display: flex; align-items: center; }
+  .input-wrapper:focus-within { border-color: var(--sakura); background: #fff; }
+  .input-wrapper textarea { flex: 1; border: none; background: transparent; font-family: inherit; font-size: 0.95rem; color: var(--text); outline: none; padding: 6px 0; resize: none; height: 24px; max-height: 120px; line-height: 1.3; }
+
+  .btn-send { background: var(--sakura); color: #fff; border: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s, transform 0.1s; flex-shrink: 0; }
+  .btn-send:active { transform: scale(0.95); background: var(--deep); }
+  .btn-send svg { width: 16px; height: 16px; fill: currentColor; transform: translateX(1px); }
+
+  /* Modales */
+  .modal-backdrop { position: fixed; top:0; left:0; width:100vw; height:100vh; background: rgba(58,40,48,0.2); backdrop-filter: blur(2px); z-index: 100; opacity:0; pointer-events:none; transition: opacity 0.25s ease; display: flex; align-items: flex-end; justify-content: center; }
+  @media (min-width: 500px) { .modal-backdrop { align-items: center; } }
+  .modal-backdrop.open { opacity:1; pointer-events:auto; }
+
+  .modal { background: var(--panel); width: 100%; max-width: 460px; border-radius: 24px 24px 0 0; padding: 20px; border: 1px solid var(--border); box-shadow: 0 -4px 20px rgba(0,0,0,0.05); transform: translateY(100%); transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); max-height: 85vh; overflow-y: auto; }
+  @media (min-width: 500px) { .modal { border-radius: 20px; transform: scale(0.95) translateY(10px); } }
+  .modal-backdrop.open .modal { transform: translateY(0); }
+  @media (min-width: 500px) { .modal-backdrop.open .modal { transform: scale(1) translateY(0); } }
+
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-header h2 { font-family: 'Noto Serif JP', serif; font-size: 1.15rem; color: var(--deep); }
+  .modal-body { font-size: 0.9rem; color: var(--soft); line-height: 1.5; display: flex; flex-direction: column; gap: 8px; }
+
+  .shortcut-grid { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 4px; }
+  @media(min-width: 400px) { .shortcut-grid { grid-template-columns: 1fr 1fr; } }
+  .btn-shortcut { background: #fff; border: 1px solid var(--border); padding: 8px 10px; border-radius: 12px; font-family: inherit; font-size: 0.8rem; text-align: left; color: var(--text); cursor: pointer; transition: background 0.2s; }
+  .btn-shortcut:hover { background: var(--bg2); }
+  .btn-shortcut.crisis-btn { border-color: var(--crisis); color: var(--crisis); }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Chibi</h1>
+    <p>Asistente Emocional Local</p>
+  </div>
+  <div class="top-actions">
+    <div class="status-pill">
+      <div id="statusDot" class="status-dot"></div>
+      <span id="statusLabel">Conectando...</span>
+    </div>
+    <button class="btn-icon" onclick="openModal('modalMenu')" aria-label="Menú">
+      <svg viewBox="0 0 24 24"><path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="hw-bar">
+  <div class="hw-item"><span class="hw-label">Pulso:</span><span id="hwPulso" class="hw-val">--</span><span style="font-size:0.65rem; color:var(--gray);">BPM</span></div>
+  <div class="hw-item"><span class="hw-label">Presencia:</span><span id="hwToque" class="hw-val">--</span></div>
+  <div class="hw-item"><span class="hw-label">Radar:</span><span id="hwObjeto" class="hw-val">--</span></div>
+  <div class="hw-item"><span class="hw-label">Ánimo:</span><span id="hwEmocion" class="hw-val" style="text-transform: capitalize;">Espera</span></div>
+  <div class="hw-item"><span class="hw-label">Actuador:</span><span id="ledTrigger" class="hw-val" onclick="alternarActuador()">Apagado</span></div>
+</div>
+
+<main id="chatBox"></main>
+
+<div class="input-area">
+  <div class="diary-form" id="diaryForm">
+    <input type="text" id="diaryEmocion" placeholder="Emoción principal (ej: triste, ansioso, feliz)">
+    <input type="text" id="diaryTexto" placeholder="Tu nota o pensamiento de hoy...">
+    <div class="diary-actions">
+      <button onclick="closeDiary()">Cancelar</button>
+      <button class="save-btn" onclick="guardarDiario()">Guardar en Diario</button>
+    </div>
+  </div>
+
+  <div class="input-row">
+    <div class="input-wrapper">
+      <textarea id="txtInput" placeholder="Cuéntame cómo estás hoy..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    </div>
+    <button class="btn-send" onclick="enviarMensaje()" aria-label="Enviar">
+      <svg viewBox="0 0 24 24"><path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/></svg>
+    </button>
+  </div>
+</div>
+
+<div id="modalMenu" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Herramientas y Acciones</h2>
+      <button class="btn-icon" onclick="closeModal('modalMenu')">
+        <svg viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="font-weight: 500;">Ejercicios de Respiración:</p>
+      <div class="shortcut-grid">
+        <button class="btn-shortcut" onclick="ejecutarComando('respirar-478')">🧘 Respiración 4-7-8 (Calma)</button>
+        <button class="btn-shortcut" onclick="ejecutarComando('respirar-caja')">📦 Respiración en Caja</button>
+        <button class="btn-shortcut" onclick="ejecutarComando('respirar-express')">⚡ Express (Ansiedad)</button>
+      </div>
+
+      <p style="font-weight: 500; margin-top: 6px;">Bienestar y Orientación:</p>
+      <div class="shortcut-grid">
+        <button class="btn-shortcut" onclick="ejecutarComando('frase')">✨ Frase Motivacional</button>
+        <button class="btn-shortcut" onclick="ejecutarComando('apoyo')">📘 Consejo de Apoyo</button>
+        <button class="btn-shortcut" onclick="ejecutarComando('psicologo')">🧠 ¿Cuándo ir al Psicólogo?</button>
+      </div>
+
+      <p style="font-weight: 500; margin-top: 6px;">Sesión y Diario:</p>
+      <div class="shortcut-grid">
+        <button class="btn-shortcut" onclick="ejecutarComando('abrir-diario')">✍️ Escribir en Diario</button>
+        <button class="btn-shortcut" onclick="ejecutarComando('ver-diario')">📖 Ver mi Diario</button>
+        <button class="btn-shortcut" onclick="ejecutarComando('reiniciar')">🔄 Reiniciar Conversación</button>
+      </div>
+
+      <p style="font-weight: 500; margin-top: 6px;">Ayuda Urgente:</p>
+      <div class="shortcut-grid">
+        <button class="btn-shortcut crisis-btn" onclick="ejecutarComando('crisis')">🚨 Líneas de Apoyo (Chile)</button>
+      </div>
+      
+      <p style="font-size:0.7rem; color:var(--gray); margin-top:8px; text-align:center;">Autora: Ignacia Miranda · Universidad de La Serena</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const BACKEND_BASE = window.location.origin;
+  let historial = [];
+  let diarioRAM = [];
+  let estadoLedActual = "apagado";
+  let enviando = false;
+
+  // ── Diccionarios de Palabras Clave y Contenidos de la versión Original ──
+  const CRISIS_KEYWORDS = {
+    suicidio:     ["suicidio","suicidarme","quitarme la vida","no quiero vivir","ya no quiero vivir","mejor muerto","mejor muerta","quiero morir","morirme","hacerme daño","autolesión","autolesionarme","cortarme","terminar con todo","me voy a matar","me quiero matar","quiero desaparecer"],
+    salud_mental: ["depresión","deprimido","deprimida","ansiedad","ataque de pánico","pánico","angustia","no puedo más","estoy muy mal","crisis de ansiedad","colapso emocional","me siento vacío","me siento vacía"],
+    violencia:    ["me golpea","me pega","me amenaza","violencia doméstica","maltrato","me maltrata","abuso","me abusa","me agrede","violencia de género","pareja me lastima"],
+    sustancias:   ["adicción","adicto","droga","drogas","alcohol","no puedo dejar de beber","dependencia","consumo problemático"],
+    adulto_mayor: ["soy anciano","soy anciana","adulto mayor","adulta mayor","tercera edad","jubilado","vivo solo y soy mayor"],
+    duelo:        ["perdí a","falleció","murió","se murió","fallecimiento","luto","estoy de duelo","extraño mucho a","pérdida de un ser querido"],
+    psicologo:    ["debería ir al psicólogo","necesito un psicólogo","quiero ir al psicólogo","necesito terapia","quiero hacer terapia","baja autoestima"]
+  };
+
+  const BUPA_TIPS = [
+    "Escucha activa: Cuando alguien comparte algo difícil, elimina distracciones y demuestra con tu lenguaje corporal que estás presente.",
+    "Presencia: A veces basta con acompañar en silencio. Un abrazo o tomar la mano de alguien tiene un efecto calmante.",
+    "Palabras de aliento: Reconoce genuinamente los esfuerzos y fortalezas de la persona. Recuérdale cómo superó dificultades previas.",
+    "Pregunta qué necesita: Antes de dar consejos, pregunta si la persona quiere que la escuches, que le ayudes o solo compañía.",
+    "El apoyo emocional reduce el estrés y la ansiedad, fortalece la autoestima y previene los efectos negativos de la depresión."
+  ];
+
+  const ALEMANA_SEÑALES = [
+    "No te sientes bien contigo mismo/a: te sientes inferior, culpable o incapaz con frecuencia. La baja autoestima es clave.",
+    "Te cuesta resolver problemas o tomar decisiones, y aparecen creencias negativas que te limitan como 'no soy capaz'.",
+    "Emociones negativas que desbordan tu vida: pensamientos obsesivos, malestar constante o sentimientos que te abruman.",
+    "Psicosomatización: el estrés emocional se manifiesta en el cuerpo mediante jaquecas, colon irritable, bruxismo o cansancio persistente."
+  ];
+
+  const ALEMANA_BENEFICIOS = [
+    "La psicoterapia te ayuda a conocerte mejor, mejorar la autoestima, aprender a poner límites y tomar decisiones sanas.",
+    "La terapia mejora tus relaciones: te ayuda a comunicarte mejor y resolver dificultades familiares o de vínculo.",
+    "Un profesional te entrega técnicas para identificar y expresar emociones, lidiar con la ansiedad, la rabia o la culpa."
+  ];
+
+  const FRASES = [
+    "Cada día es una nueva oportunidad de empezar.",
+    "Eres más fuerte de lo que crees.",
+    "Está bien no estar bien. Lo importante es no quedarse solo con eso.",
+    "Un paso pequeño sigue siendo un paso adelante.",
+    "Tu presencia en el mundo importa.",
+    "Respira. Este momento también va a pasar.",
+    "A veces descansar también es avanzar.",
+    "Tu valor no depende de tu productividad."
+  ];
+
+  const RESPIRACIONES = {
+    "4-7-8": { nombre:"Respiración 4-7-8 — Calma profunda", pasos:[["Inhala suavemente por la nariz",4],["Mantén el aire",7],["Exhala lento por la boca",8]], rondas:4 },
+    "caja":  { nombre:"Respiración en caja — Equilibrio", pasos:[["Inhala",4],["Mantén",4],["Exhala",4],["Mantén vacío",4]], rondas:4 },
+    "rapida":{ nombre:"Respiración express — Ansiedad leve", pasos:[["Inhala profundo",3],["Exhala lento",6]], rondas:5 }
+  };
+
+  window.onload = () => {
+    bienvenida();
+    sincronizarHardware();
+    setInterval(sincronizarHardware, 1500);
+  };
+
+  function detectarCrisis(texto) {
+    const t = texto.toLowerCase();
+    const cats = [];
+    for (const [cat, words] of Object.entries(CRISIS_KEYWORDS)) {
+      if (words.some(w => t.includes(w))) cats.push(cat);
+    }
+    return cats;
+  }
+
+  // ── Sincronización de Hardware ──
+  async function sincronizarHardware() {
+    try {
+      const res = await fetch(`${BACKEND_BASE}/api/esp32/estado`);
+      if (res.ok) {
+        const data = await res.json();
+        document.getElementById('statusDot').className = 'status-dot ok';
+        document.getElementById('statusLabel').textContent = 'Conectado / Local';
+
+        document.getElementById('hwPulso').textContent = data.sensor_pulso || 0;
+        document.getElementById('hwToque').textContent = data.sensor_toque === 1 ? "⚠️ Tocado" : "Normal";
+        document.getElementById('hwObjeto').textContent = data.alerta_objeto === 1 ? "⚠️ Cerca" : "Despejado";
+        document.getElementById('hwEmocion').textContent = data.emocion_actual || "espera";
+        
+        estadoLedActual = data.estado_led || "apagado";
+        const trigger = document.getElementById('ledTrigger');
+        trigger.textContent = estadoLedActual.toUpperCase();
+        trigger.style.color = estadoLedActual === "encendido" ? "var(--sakura)" : "var(--text)";
+        trigger.style.fontWeight = estadoLedActual === "encendido" ? "bold" : "normal";
+      } else {
+        marcarDesconectado();
+      }
+    } catch (e) {
+      marcarDesconectado();
+    }
+  }
+
+  function marcarDesconectado() {
+    document.getElementById('statusDot').className = 'status-dot err';
+    document.getElementById('statusLabel').textContent = 'Modo Simulado';
+  }
+
+  async function alternarActuador() {
+    const nuevoEstado = estadoLedActual === "apagado" ? "encendido" : "apagado";
+    try {
+      const res = await fetch(`${BACKEND_BASE}/api/esp32/control`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ "estado_led": nuevoEstado })
+      });
+      if (res.ok) sincronizarHardware();
+    } catch(e) { console.error(e); }
+  }
+
+  // ── Flujo de Mensajería y Streaming ──
+  async function enviarMensaje() {
+    if (enviando) return;
+    const ta = document.getElementById('txtInput');
+    const texto = ta.value.trim();
+    if (!texto) return;
+
+    ta.value = '';
+    ta.style.height = '24px';
+    
+    addMsg('user', escHtml(texto));
+
+    const cats = detectarCrisis(texto);
+    if (cats.length) mostrarRecursosCrisis(cats);
+
+    historial.push({ role: 'user', content: texto });
+    if (historial.length > 14) historial.shift();
+
+    const msgDiv = addMsg('chibi', '<span style="color:var(--gray)">...</span>');
+    enviando = true;
+
+    try {
+      const res = await fetch(`${BACKEND_BASE}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: historial })
+      });
+
+      if (!res.ok) throw new Error();
+
+      msgDiv.innerHTML = '';
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let respuestaCompleta = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        const lineas = chunk.split('\n');
+
+        for (const linea of lineas) {
+          if (!linea.trim()) continue;
+          try {
+            const parsed = JSON.parse(linea);
+            if (parsed.message && parsed.message.content) {
+              respuestaCompleta += parsed.message.content;
+              msgDiv.innerHTML = respuestaCompleta.replace(/\n/g, '<br>');
+              document.getElementById('chatBox').scrollTop = document.getElementById('chatBox').scrollHeight;
+            }
+          } catch(e) {}
+        }
+      }
+      historial.push({ role: 'assistant', content: respuestaCompleta });
+    } catch (e) {
+      msgDiv.innerHTML = '<span style="color:var(--crisis);">Ocurrió un error de conexión local. Verifica el estado del núcleo Ollama.</span>';
+    } finally {
+      enviando = false;
+    }
+  }
+
+  // ── Comandos y Funciones de Bienestar Unificados ──
+  function ejecutarComando(cmd) {
+    closeModal('modalMenu');
+    if (cmd.startsWith('respirar-')) {
+      const tipo = cmd.split('-')[1];
+      cmdRespiracion(tipo);
+    } else if (cmd === 'frase') {
+      const f = FRASES[Math.floor(Math.random() * FRASES.length)];
+      addMsg('chibi', `<em>"${escHtml(f)}"</em>`);
+    } else if (cmd === 'apoyo') {
+      const t = BUPA_TIPS[Math.floor(Math.random() * BUPA_TIPS.length)];
+      addMsg('chibi', `<div class="info-block"><b>Consejo de Apoyo Emocional</b></div><div class="tip-block">${escHtml(t)}</div><span style="font-size:0.7rem;color:var(--gray)">Fuente: Bupa Salud</span>`);
+    } else if (cmd === 'psicologo') {
+      const s = ALEMANA_SEÑALES[Math.floor(Math.random() * ALEMANA_SEÑALES.length)];
+      const b = ALEMANA_BENEFICIOS[Math.floor(Math.random() * ALEMANA_BENEFICIOS.length)];
+      addMsg('chibi', `<div class="info-block"><b>Orientación Psicológica</b></div><p style="margin-top:4px;"><b>Señal:</b> ${escHtml(s)}</p><p><b>Beneficio:</b> ${escHtml(b)}</p><span style="font-size:0.7rem;color:var(--gray)">Fuente: Clínica Alemana</span>`);
+    } else if (cmd === 'abrir-diario') {
+      document.getElementById('diaryForm').classList.add('open');
+      document.getElementById('diaryEmocion').focus();
+    } else if (cmd === 'ver-diario') {
+      if (!diarioRAM.length) {
+        addMsg('system', 'Tu diario temporal está vacío.');
+        return;
+      }
+      let html = `<div style="font-weight:600;color:var(--sakura); font-family:'Noto Serif JP',serif;">Bitácora de esta sesión:</div>`;
+      for (const entry of diarioRAM) {
+        html += `<div class="diary-entry"><div class="diary-date">${entry.fecha}</div>${entry.emocion ? `<div class="diary-emotion">Ánimo: ${escHtml(entry.emocion)}</div>`:'' }<div>${escHtml(entry.texto)}</div></div>`;
+      }
+      addMsg('chibi', html);
+    } else if (cmd === 'reiniciar') {
+      historial = [];
+      addMsg('system', 'Historial conversacional limpiado correctamente.');
+    } else if (cmd === 'crisis') {
+      mostrarRecursosCrisis(['suicidio','salud_mental','violencia','sustancias','adulto_mayor','duelo','psicologo']);
+    }
+  }
+
+  async function cmdRespiracion(tipo) {
+    const ej = RESPIRACIONES[tipo] || RESPIRACIONES['4-7-8'];
+    const msgDiv = addMsg('chibi', `
+      <div style="font-weight:600;color:var(--sakura);font-family:'Noto Serif JP',serif;">${ej.nombre}</div>
+      <div class="breath-panel">
+        <p style="font-size:0.8rem;">Busca una postura cómoda. Iniciaremos ${ej.rondas} rondas...</p>
+        <div class="breath-circle" id="bCircle">...</div>
+        <div id="bStatus" style="font-size:0.8rem; color:var(--gray);"></div>
+        <div id="bRonda" style="font-size:0.75rem; color:var(--stem); font-weight:500;"></div>
+      </div>
+    `);
+
+    const circle = msgDiv.querySelector('#bCircle');
+    const status = msgDiv.querySelector('#bStatus');
+    const rondaEl = msgDiv.querySelector('#bRonda');
+
+    await new Promise(r => setTimeout(r, 2000));
+
+    for (let r = 1; r <= ej.rondas; r++) {
+      rondaEl.textContent = `Ronda ${r} de ${ej.rondas}`;
+      for (const [inst, secs] of ej.pasos) {
+        const cls = inst.toLowerCase().includes('inhala') ? 'inhale' : inst.toLowerCase().includes('exhala') ? 'exhale' : 'hold';
+        circle.className = 'breath-circle ' + cls;
+        for (let s = secs; s >= 1; s--) {
+          circle.textContent = s + 's';
+          status.textContent = inst + '...';
+          await new Promise(res => setTimeout(res, 1000));
+        }
+      }
+    }
+    circle.className = 'breath-circle';
+    circle.textContent = 'Fin';
+    status.textContent = '¿Cómo te sientes tras el ejercicio?';
+    rondaEl.textContent = '';
+  }
+
+  function mostrarRecursosCrisis(cats) {
+    let html = `<div class="crisis-title">Recursos Importantes de Ayuda</div><p style="font-size:0.85rem; margin-bottom:6px;">Tu bienestar nos importa. En Chile existen redes de contención gratuitas y confidenciales disponibles 24/7:</p>`;
+    const mostrado = new Set();
+
+    if ((cats.includes('suicidio') || cats.includes('salud_mental')) && !mostrado.has('4141')) {
+      mostrado.add('4141');
+      html += `<div class="crisis-item"><strong>Prevención del Suicidio y Crisis Mental</strong><br>Línea 4141 (MINSAL)<span class="phone">4141</span><span class="source">Gratis, confidencial y atendido por psicólogos las 24 horas.</span></div>`;
+    }
+    if (!mostrado.has('sr')) {
+      mostrado.add('sr');
+      html += `<div class="crisis-item"><strong>Salud Responde — Contención General</strong><br>Ministerio de Salud de Chile<span class="phone">600 360 7777</span><span class="source">Selecciona Opción 2 para apoyo psicológico primario.</span></div>`;
+    }
+    if (cats.includes('violencia')) {
+      html += `<div class="crisis-item"><strong>Fono Orientación Violencia de Género</strong><br>SernamEG<span class="phone">1455</span><span class="source">Orientación ante violencia intrafamiliar o de pareja.</span></div>`;
+    }
+    if (cats.includes('sustancias')) {
+      html += `<div class="crisis-item"><strong>Fono Drogas y Alcohol</strong><br>SENDA<span class="phone">1412</span><span class="source">Consejería confidencial y gratuita ante consumos problemáticos.</span></div>`;
+    }
+    
+    html += `<div class="tip-block" style="font-size:0.75rem; margin-top:6px;">Recuerda que estas plataformas son del Gobierno de Chile (Programa SaludableMente) y buscan cuidarte de forma segura.</div>`;
+    
+    const cb = document.getElementById('chatBox');
+    const d = document.createElement('div');
+    d.className = 'msg chibi msg-crisis';
+    d.innerHTML = html;
+    cb.appendChild(d);
+    cb.scrollTop = cb.scrollHeight;
+  }
+
+  function guardarDiario() {
+    const emocion = document.getElementById('diaryEmocion').value.trim();
+    const texto = document.getElementById('diaryTexto').value.trim();
+    if (!texto) { closeDiary(); return; }
+
+    const now = new Date();
+    const fecha = now.toLocaleDateString('es-CL') + ' ' + now.toLocaleTimeString('es-CL', {hour:'2-digit',minute:'2-digit'});
+    diarioRAM.push({ fecha, emocion, texto });
+    closeDiary();
+    addMsg('system', 'Nota guardada en la memoria volátil de la sesión.');
+  }
+
+  function closeDiary() {
+    document.getElementById('diaryForm').classList.remove('open');
+    document.getElementById('diaryEmocion').value = '';
+    document.getElementById('diaryTexto').value = '';
+  }
+
+  // ── Helpers de Interfaz ──
+  function addMsg(role, content) {
+    const cb = document.getElementById('chatBox');
+    const d = document.createElement('div');
+    d.className = `msg ${role}`;
+    d.innerHTML = content;
+    cb.appendChild(d);
+    cb.scrollTop = cb.scrollHeight;
+    return d;
+  }
+
+  function bienvenida() {
+    const h = new Date().getHours();
+    const saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+    addMsg('chibi', `<strong style="font-family:'Noto Serif JP',serif;color:var(--sakura);">${saludo}.</strong> Hola, estoy aquí para ti de forma 100% local. ¿Cómo va tu día?`);
+    addMsg('system', 'Privacidad estricta: Esta sesión se mantiene únicamente en memoria RAM.');
+  }
+
+  function escHtml(t) { return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviarMensaje(); } }
+  function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px'; }
+  function openModal(id)  { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  document.querySelectorAll('.modal-backdrop').forEach(el => {
+    el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+  });
+</script>
+</body>
+</html>
