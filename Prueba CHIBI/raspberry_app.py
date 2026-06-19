@@ -111,7 +111,7 @@ def home():
 
 @app.route('/api/chat', methods=['POST'])
 def chat_empatico():
-    datos_cliente = request.get_json()
+    datos_cliente = request.get_json(silent=True) or {}
     historial_usuario = datos_cliente.get("messages", [])
 
     system_prompt = (
@@ -155,6 +155,7 @@ def chat_empatico():
             stream=True,
             timeout=30
         )
+        respuesta_ollama.raise_for_status()
 
         def generar_stream():
             emocion_detectada = False
@@ -166,40 +167,35 @@ def chat_empatico():
                     try:
                         parsed = json.loads(decoded_line)
                         chunk_content = parsed.get("message", {}).get("content", "")
-                        buffer_texto += chunk_content
 
-                        if not emocion_detectada and "]" in buffer_texto:
-                            emocion = "espera"
-                            if "[ALEGRE]" in buffer_texto:
-                                emocion = "alegre"
-                            elif "[TRISTE]" in buffer_texto:
-                                emocion = "triste"
-                            elif "[PENSANDO]" in buffer_texto:
-                                emocion = "pensando"
+                        if not emocion_detectada:
+                            buffer_texto += chunk_content
+                            if "]" in buffer_texto:
+                                emocion = "espera"
+                                if "[ALEGRE]" in buffer_texto:
+                                    emocion = "alegre"
+                                elif "[TRISTE]" in buffer_texto:
+                                    emocion = "triste"
+                                elif "[PENSANDO]" in buffer_texto:
+                                    emocion = "pensando"
 
-                            texto_limpio = (buffer_texto
-                                             .replace("[ALEGRE]", "")
-                                             .replace("[TRISTE]", "")
-                                             .replace("[PENSANDO]", "")
-                                             .replace("[ESPERA]", ""))
+                                texto_limpio = (buffer_texto
+                                                 .replace("[ALEGRE]", "")
+                                                 .replace("[TRISTE]", "")
+                                                 .replace("[PENSANDO]", "")
+                                                 .replace("[ESPERA]", ""))
 
-                            vista_previa = texto_limpio.strip()[:16] or emocion.upper()
+                                vista_previa = texto_limpio.strip()[:16] or emocion.upper()
 
-                            enviar_comando_esp32(
-                                emocion=emocion,
-                                linea1="Chibi dice:",
-                                linea2=vista_previa
-                            )
-                            emocion_detectada = True
-                            buffer_texto = texto_limpio
-
-                        if emocion_detectada:
-                            chunk_limpio = (chunk_content
-                                             .replace("[ALEGRE]", "")
-                                             .replace("[TRISTE]", "")
-                                             .replace("[PENSANDO]", "")
-                                             .replace("[ESPERA]", ""))
-                            yield json.dumps({"message": {"content": chunk_limpio}}) + '\n'
+                                enviar_comando_esp32(
+                                    emocion=emocion,
+                                    linea1="Chibi dice:",
+                                    linea2=vista_previa
+                                )
+                                emocion_detectada = True
+                                yield json.dumps({"message": {"content": texto_limpio}}) + '\n'
+                        else:
+                            yield json.dumps({"message": {"content": chunk_content}}) + '\n'
 
                     except Exception:
                         yield decoded_line + '\n'
